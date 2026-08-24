@@ -671,10 +671,11 @@ def apply_final_skrall_fallback(processed_races: list[dict]) -> list[dict]:
                 if (
                     _float(h.get("starts", 0), 0.0) <= 10
                     or _float(h.get("win_percent", 0), 0.0) <= 5
+                    or _float(h.get("win_score", 0), 0.0) <= 8
                 ):
                     h["skrall_no_pick"] = True
                     h["skrall_no_pick_reason"] = (
-                        "BRED-ENV A: Starts<=10 OR Win%<=5"
+                        "BRED-ENV A: Starts<=10 OR Win%<=5 OR WinScore<=8"
                     )
                     continue
 
@@ -714,15 +715,21 @@ def apply_final_skrall_fallback(processed_races: list[dict]) -> list[dict]:
 
         # FROZEN NO PICK: DIRECT-B.
         # IMPORTANT: choose the same raw DIRECT-B candidate first, then apply
-        # record_score <=8. This preserves the frozen DIRECT-B selection logic.
-        direct_b_no_pick = _float(direct_b.get("record_score", 0), 0.0) <= 8
+        # NO PICK. This preserves the frozen DIRECT-B selection logic.
+        direct_b_no_pick = (
+            _float(direct_b.get("record_score", 0), 0.0) <= 8
+            or _float(direct_b.get("speed_score", 0), 0.0) <= 10
+            or _float(direct_b.get("recent_prize_score", 0), 0.0) <= 0
+        )
 
         if direct_b_no_pick:
             # DIRECT-B is removed, but if the same horse independently survived
             # BRED-ENV A it remains a valid BRED-ENV A candidate.
             if direct_b not in bred_selected:
                 direct_b["skrall_no_pick"] = True
-                direct_b["skrall_no_pick_reason"] = "DIRECT-B: Record score <=8"
+                direct_b["skrall_no_pick_reason"] = (
+                    "DIRECT-B: Record<=8 OR Speed<=10 OR RecentPrize<=0"
+                )
         elif direct_b in bred_selected:
             # Union: samma hÃ¤st ska endast vara en kandidat.
             direct_b["badges"] = [

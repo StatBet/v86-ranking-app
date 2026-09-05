@@ -4,10 +4,7 @@ import docx
 from datetime import datetime
 from supabase import create_client
 from skrall_badge_engine import apply_skrall_badges
-from v8x_postprocess import (
-    apply_v8x_postprocess,
-    apply_final_skrall_fallback,
-)
+from v8x_postprocess_backup import apply_v8x_postprocess
 from environment_live_engine import environment_label, classify_environment
 from badge_engine import (
     assign_badges,
@@ -112,9 +109,28 @@ def int_slider(label, value, min_value=-50, max_value=50, key=None):
     )
 
 
+def _manual_checkbox_key(prefix, race_no, horse):
+    """Stable UI key that does not change when another horse is scratched."""
+    number = horse.get("number", 0)
+    name = horse.get("horse", "")
+    return f"{prefix}_{race_no}_{number}_{name}"
+
+
 @st.fragment
 def render_manual_adjustments(race_no, horses):
-    """Render manual shoe/stable-form checkboxes without rerunning the full app."""
+    """Render shoe, stable-form and scratch checkboxes without rerunning the full app."""
+    with st.expander(f"Manuell strykning - Avdelning {race_no}"):
+        st.caption("Kryssa hästen som struken och tryck sedan på 🔄 Omräkning.")
+        cols = st.columns(3)
+        for idx, horse in enumerate(horses):
+            number = horse.get("number", 0)
+            name = horse.get("horse", "")
+            cols[idx % 3].checkbox(
+                f"{number} {name}",
+                value=False,
+                key=_manual_checkbox_key("scratch_checkbox", race_no, horse),
+            )
+
     with st.expander(f"Manuell skorjustering - Avdelning {race_no}"):
         cols = st.columns(3)
         for idx, horse in enumerate(horses):
@@ -123,7 +139,7 @@ def render_manual_adjustments(race_no, horses):
             cols[idx % 3].checkbox(
                 f"{number} {name}",
                 value=False,
-                key=f"shoe_checkbox_{race_no}_{idx}_{name}",
+                key=_manual_checkbox_key("shoe_checkbox", race_no, horse),
             )
 
     with st.expander(f"Manuell stallform - Avdelning {race_no}"):
@@ -134,7 +150,7 @@ def render_manual_adjustments(race_no, horses):
             cols[idx % 3].checkbox(
                 f"{number} {name}",
                 value=False,
-                key=f"stall_checkbox_{race_no}_{idx}_{name}",
+                key=_manual_checkbox_key("stall_checkbox", race_no, horse),
             )
 
 
@@ -586,7 +602,7 @@ if raw_data is not None:
         key="global_manual_recalculation",
         type="primary",
         help=(
-            "Kryssa först i alla önskade Skor/Stallform. "
+            "Kryssa först i Struken/Skor/Stallform. "
             "Tryck sedan här för att räkna om hela omgången, inklusive miljö och skrällar."
         ),
     )
@@ -598,16 +614,42 @@ if raw_data is not None:
 
     for race_data in races:
         race = race_data["race"]
-        horses = race_data["horses"]
-
-        horses = add_dynamic_scores(horses, race)
-
-        horses = apply_loser_badges_to_race(horses)
+        all_horses = race_data["horses"]
 
         st.subheader(
             f"{race['track']} - Avdelning {race['race_no']} - "
             f"{race['distance']}m ({race['start']})"
         )
+
+        # Keep controls based on the original field so a scratched horse can
+        # later be restored by unchecking it and pressing Omräkning again.
+        render_manual_adjustments(race["race_no"], all_horses)
+
+        # Remove scratched horses BEFORE all race-internal calculations.
+        horses = [
+            horse for horse in all_horses
+            if not st.session_state.get(
+                _manual_checkbox_key("scratch_checkbox", race["race_no"], horse),
+                False,
+            )
+        ]
+
+        scratched_count = len(all_horses) - len(horses)
+        if scratched_count:
+            st.caption(
+                f"🚫 {scratched_count} struken häst"
+                + ("ar" if scratched_count != 1 else "")
+                + " borttagen före omräkningen."
+            )
+
+        if not horses:
+            st.error(
+                f"Avdelning {race['race_no']} saknar aktiva hästar efter strykning."
+            )
+            continue
+
+        horses = add_dynamic_scores(horses, race)
+        horses = apply_loser_badges_to_race(horses)
 
        
 
@@ -629,14 +671,15 @@ if raw_data is not None:
                 #f"{sum_badge['badge']} | TotalSum: {sum_badge['total_sum']} | SpikeSum: {sum_badge['spike_sum']}"
             #)
 
-        # Checkbox interactions rerun only this fragment. The full ranking/miljö/
+        # Checkbox interactions rerun only their fragment. The full ranking/miljö/
         # skräll pipeline is recalculated when the global Omräkning button is pressed.
-        render_manual_adjustments(race["race_no"], horses)
-
-        for idx, horse in enumerate(horses):
-            name = horse.get("horse", "")
-            shoe_key = f"shoe_checkbox_{race['race_no']}_{idx}_{name}"
-            stall_key = f"stall_checkbox_{race['race_no']}_{idx}_{name}"
+        for horse in horses:
+            shoe_key = _manual_checkbox_key(
+                "shoe_checkbox", race["race_no"], horse
+            )
+            stall_key = _manual_checkbox_key(
+                "stall_checkbox", race["race_no"], horse
+            )
 
             horse["shoe_score"] = (
                 manual_shoe_bonus
@@ -787,14 +830,6 @@ if raw_data is not None:
             stage="final",
         )
 
-    # 5B) SLUTLIG SKRÄLL-FALLBACK.
-    # Körs endast om hela omgången saknar 06/79.
-    # BRED-ENV A använder Final Environment V2.
-    # DIRECT-B använder frysta inom-lopp-ranker.
-    processed_races = apply_final_skrall_fallback(
-        processed_races
-    )
-
     # 6) Först NU körs den låsta Hybrid D:
     #    Final Environment V2 -> Spike V2 -> Hybrid-val -> Rescue V1.
     #    D:s övriga rank/score-features behåller sin frysta basdefinition.
@@ -807,7 +842,7 @@ if raw_data is not None:
 
     # Gamla Skräll Premium är avvecklad.
     # Rensa både flaggan och eventuell kvarvarande badge efter slutmotorn,
-    # så att endast den frysta 06/79/BRED-ENV A/DIRECT-B-SKRÄLLEN kan visas.
+    # så att endast den frysta 06/79/K1/K2-SKRÄLLEN kan visas.
     for race_data in processed_races:
         for horse in race_data.get("horses", []):
             horse["skrall_premium"] = False

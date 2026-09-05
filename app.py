@@ -114,7 +114,18 @@ def int_slider(label, value, min_value=-50, max_value=50, key=None):
 
 @st.fragment
 def render_manual_adjustments(race_no, horses):
-    """Render manual shoe/stable-form checkboxes without rerunning the full app."""
+    """Render manual scratch/shoe/stable-form checkboxes without rerunning the full app."""
+    with st.expander(f"Manuell strykning - Avdelning {race_no}"):
+        cols = st.columns(3)
+        for idx, horse in enumerate(horses):
+            number = horse.get("number", 0)
+            name = horse.get("horse", "")
+            cols[idx % 3].checkbox(
+                f"{number} {name}",
+                value=False,
+                key=f"scratch_checkbox_{race_no}_{idx}_{name}",
+            )
+
     with st.expander(f"Manuell skorjustering - Avdelning {race_no}"):
         cols = st.columns(3)
         for idx, horse in enumerate(horses):
@@ -586,7 +597,7 @@ if raw_data is not None:
         key="global_manual_recalculation",
         type="primary",
         help=(
-            "Kryssa först i alla önskade Skor/Stallform. "
+            "Kryssa först i alla önskade Struken/Skor/Stallform. "
             "Tryck sedan här för att räkna om hela omgången, inklusive miljö och skrällar."
         ),
     )
@@ -598,16 +609,46 @@ if raw_data is not None:
 
     for race_data in races:
         race = race_data["race"]
-        horses = race_data["horses"]
-
-        horses = add_dynamic_scores(horses, race)
-
-        horses = apply_loser_badges_to_race(horses)
+        all_horses = race_data["horses"]
 
         st.subheader(
             f"{race['track']} - Avdelning {race['race_no']} - "
             f"{race['distance']}m ({race['start']})"
         )
+
+        # Render controls against the original field so a scratched horse remains
+        # visible and can be restored by unchecking it on a later recalculation.
+        render_manual_adjustments(race["race_no"], all_horses)
+
+        # Preserve the original index because the existing shoe/stallform checkbox
+        # keys are index-based. This keeps their behaviour exactly as before.
+        original_idx = {
+            (horse.get("number", 0), horse.get("horse", "")): idx
+            for idx, horse in enumerate(all_horses)
+        }
+
+        horses = [
+            horse
+            for idx, horse in enumerate(all_horses)
+            if not st.session_state.get(
+                f"scratch_checkbox_{race['race_no']}_{idx}_{horse.get('horse', '')}",
+                False,
+            )
+        ]
+
+        scratched_count = len(all_horses) - len(horses)
+        if scratched_count:
+            st.caption(f"Strukna hästar: {scratched_count}")
+
+        if not horses:
+            st.error("Alla hästar i avdelningen är markerade som strukna.")
+            continue
+
+        # Critical: remove scratched horses BEFORE every within-race dynamic score,
+        # ranking, badge, environment, Hybrid and V8X calculation.
+        horses = add_dynamic_scores(horses, race)
+
+        horses = apply_loser_badges_to_race(horses)
 
        
 
@@ -629,14 +670,11 @@ if raw_data is not None:
                 #f"{sum_badge['badge']} | TotalSum: {sum_badge['total_sum']} | SpikeSum: {sum_badge['spike_sum']}"
             #)
 
-        # Checkbox interactions rerun only this fragment. The full ranking/miljö/
-        # skräll pipeline is recalculated when the global Omräkning button is pressed.
-        render_manual_adjustments(race["race_no"], horses)
-
         for idx, horse in enumerate(horses):
             name = horse.get("horse", "")
-            shoe_key = f"shoe_checkbox_{race['race_no']}_{idx}_{name}"
-            stall_key = f"stall_checkbox_{race['race_no']}_{idx}_{name}"
+            source_idx = original_idx.get((horse.get("number", 0), name), idx)
+            shoe_key = f"shoe_checkbox_{race['race_no']}_{source_idx}_{name}"
+            stall_key = f"stall_checkbox_{race['race_no']}_{source_idx}_{name}"
 
             horse["shoe_score"] = (
                 manual_shoe_bonus

@@ -1,0 +1,44 @@
+{
+  "Extrem kaos": {
+    "rank1_pct": 8.75,
+    "observations": 80,
+    "top3_pct": 22.5,
+    "top5_pct": 36.25,
+    "rank6plus_pct": 63.75
+  },
+  "Favoritrank": {
+    "rank1_pct": 48.888888889,
+    "observations": 135,
+    "top3_pct": 81.481481481,
+    "top5_pct": 91.851851852,
+    "rank6plus_pct": 8.148148148
+  },
+  "Kaos": {
+    "rank1_pct": 7.594936709,
+    "observations": 79,
+    "top3_pct": 22.784810127,
+    "top5_pct": 41.772151899,
+    "rank6plus_pct": 58.227848101
+  },
+  "Neutral": {
+    "rank1_pct": 32.64781491,
+    "observations": 389,
+    "top3_pct": 60.411311054,
+    "top5_pct": 74.035989717,
+    "rank6plus_pct": 25.964010283
+  },
+  "Solid": {
+    "rank1_pct": 26.984126984,
+    "observations": 126,
+    "top3_pct": 69.047619048,
+    "top5_pct": 84.920634921,
+    "rank6plus_pct": 15.079365079
+  },
+  "Öppet": {
+    "rank1_pct": 20.422535211,
+    "observations": 142,
+    "top3_pct": 38.028169014,
+    "top5_pct": 63.38028169,
+    "rank6plus_pct": 36.61971831
+  }
+}

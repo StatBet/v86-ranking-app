@@ -9,6 +9,7 @@ from v8x_postprocess import (
     apply_final_skrall_fallback,
 )
 from environment_live_engine import environment_label, classify_environment
+from v85_six_environment_rules import apply_six_environment_rules
 from badge_engine import (
     assign_badges,
     calculate_spike_score,
@@ -832,6 +833,12 @@ if raw_data is not None:
     processed_races = apply_final_skrall_fallback(
         processed_races
     )
+
+    # 5C) Sex frysta miljöövergångar (efter Skräll-fallback, före Hybrid D).
+    # Ändrar enbart final_environment_v2/profil; ursprungsmiljö sparas.
+    # Legacy/Skräll och separat B26 A/B-klassificering lämnas orörda.
+    for race_data in processed_races:
+        apply_six_environment_rules(race_data)
 
     # 6) Först NU körs den låsta Hybrid D:
     #    Final Environment V2 -> Spike V2 -> Hybrid-val -> Rescue V1.

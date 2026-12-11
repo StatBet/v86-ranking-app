@@ -4,6 +4,6 @@ pandas
 python-docx
 numpy
 joblib
-scikit-learn
+scikit-learn==1.8.0
 supabase==2.31.0
 catboost==1.2.10

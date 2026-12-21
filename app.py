@@ -59,21 +59,18 @@ def get_supabase_client():
 
 supabase = get_supabase_client()
 
-@st.cache_data(ttl=3600)
-def check_supabase_connection():
-    supabase.storage.from_("startfiler").list(
-        "",
-        {
-            "limit": 1,
-            "offset": 0,
-        },
-    )
-    return True
+@st.cache_data(ttl=600)
+def get_supabase_status():
+    try:
+        supabase.storage.from_("startfiler").list("", {"limit": 1, "offset": 0})
+        return True, ""
+    except Exception as error:
+        return False, str(error)
 
-try:
-    check_supabase_connection()
-except Exception as error:
-    st.warning(f"Supabase vilar just nu (du kan fortfarande ladda upp startfiler lokalt nedan): {error}")
+supabase_ok, supabase_err = get_supabase_status()
+if not supabase_ok:
+    st.info("Kör i lokalt läge (Supabase Storage svarar inte just nu). Ladda upp din startfil med Upload-knappen nedan.")
+
 
 
 

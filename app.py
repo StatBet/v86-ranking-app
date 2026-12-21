@@ -73,8 +73,8 @@ def check_supabase_connection():
 try:
     check_supabase_connection()
 except Exception as error:
-    st.error(f"Supabase-anslutning misslyckades: {error}")
-    st.stop()
+    st.warning(f"Supabase vilar just nu (du kan fortfarande ladda upp startfiler lokalt nedan): {error}")
+
 
 
 def read_docx(file):

@@ -9,7 +9,6 @@
   "driver_change_score": -0.008256,
   "record_score": 0.016301,
   "starts_score": -0.025768,
-  "spel_score": 0.0,
   "prize_money_score": 0.008113,
   "recent_prize_score": 0.028935,
   "class_change_score": 0.007416,
@@ -22,6 +21,7 @@
   "gender_score": 0.080409,
   "gallop_score": -0.003837,
   "eps_score_ny": 0.046297,
-  "best_last3_score": 0.020063,
-  "avg_odds_score": 0.051368
+  "avg_odds_score": 0.060454,
+  "spel_score": 0.0,
+  "best_last3_score": 0.020063
 }

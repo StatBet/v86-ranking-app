@@ -49,15 +49,17 @@ from scripts.parser_atg_new import parse_new_atg_format
 st.set_page_config(page_title="V86 Ranking App", layout="wide")
 st.title("V86 Ranking App")
 
-SUPABASE_URL = st.secrets["SUPABASE_URL"]
-SUPABASE_KEY = st.secrets["SUPABASE_KEY"]
+@st.cache_resource
+def get_supabase_client():
+    return create_client(
+        st.secrets["SUPABASE_URL"],
+        st.secrets["SUPABASE_KEY"],
+    )
 
-supabase = create_client(
-    SUPABASE_URL,
-    SUPABASE_KEY,
-)
+supabase = get_supabase_client()
 
-try:
+@st.cache_data(ttl=3600)
+def check_supabase_connection():
     supabase.storage.from_("startfiler").list(
         "",
         {
@@ -65,7 +67,10 @@ try:
             "offset": 0,
         },
     )
-    
+    return True
+
+try:
+    check_supabase_connection()
 except Exception as error:
     st.error(f"Supabase-anslutning misslyckades: {error}")
     st.stop()

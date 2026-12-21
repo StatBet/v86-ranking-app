@@ -40,6 +40,7 @@ from scripts.ranking_engine_v3 import (
     parse_input,
     add_dynamic_scores,
     calculate_total_score,
+    apply_optimized_ranking,
     scoring_rules
 )
 
@@ -719,6 +720,7 @@ if raw_data is not None:
 
         for horse in horses:
             horse["total_score"] = calculate_total_score(horse)
+        horses = apply_optimized_ranking(horses)
 
         # Loser-logiken skyddar model_rank 1-5. Sätt därför den faktiska
         # totalrankingen innan badges/spike/loser beräknas, i samma ordning
@@ -1246,6 +1248,9 @@ if raw_data is not None:
                 ),
 
                 "Tot": h.get("total_score", 0),
+                "Ny Rank": h.get("opt_rank", ""),
+                "Vinst%": f"{h.get('opt_win_pct', 0):.1f}%",
+                "Ny Poäng": h.get("opt_score", 0),
                 "AvgTid": h.get("avg_time", ""),
                 "Form": h.get("form_score", 0),
                 "SpikeScore": round(

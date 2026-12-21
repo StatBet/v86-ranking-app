@@ -512,12 +512,13 @@ def make_race_row(
     return row
 
 MODEL_FILE = Path(
-    "config/environment_model_v2_frozen.joblib"
+    "config/environment_model_v3_frozen.joblib"
 )
 
 VERSION_EXPECTED = (
-    "ENVIRONMENT_V2_BUILD81_FROZEN_20260814"
+    "ENVIRONMENT_V3_OPTIMIZED_2026"
 )
+
 
 
 ENVIRONMENT_ICONS = {

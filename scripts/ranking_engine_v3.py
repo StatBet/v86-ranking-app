@@ -1386,3 +1386,67 @@ if __name__ == "__main__":
             )
 
             print("-" * 230)
+
+            import json
+import numpy as np
+from pathlib import Path
+
+_OPT_WEIGHTS_CACHE = None
+
+def _load_optimized_weights():
+    global _OPT_WEIGHTS_CACHE
+    if _OPT_WEIGHTS_CACHE is None:
+        path = Path("config/optimized_ranking_weights_v3.json")
+        if path.exists():
+            with open(path, "r", encoding="utf-8") as f:
+                _OPT_WEIGHTS_CACHE = json.load(f)
+        else:
+            _OPT_WEIGHTS_CACHE = {}
+    return _OPT_WEIGHTS_CACHE
+
+def apply_optimized_ranking(horses: list[dict]) -> list[dict]:
+    """
+    Beräknar ny optimerad poäng (opt_score), ny ranking (opt_rank) och
+    kalibrerad vinstchans i procent (opt_win_pct) för alla aktiva hästar i loppet.
+    Rör INTE total_score eller model_rank.
+    """
+    if not horses:
+        return horses
+
+    weights = _load_optimized_weights()
+    if not weights:
+        return horses
+
+    # Räkna ut normaliserat EPS (0-25) bland de hästar som startar i loppet
+    eps_vals = []
+    for h in horses:
+        starts = float(h.get("starts", 0) or 0)
+        prize = float(h.get("prize_money", 0) or 0)
+        eps_vals.append((prize / starts) if starts > 0 else 0.0)
+
+    max_eps = max(eps_vals) if eps_vals else 0.0
+
+    raw_scores = []
+    for h, eps in zip(horses, eps_vals):
+        h["eps_score_ny"] = ((eps / max_eps) * 25.0) if max_eps > 0 else 0.0
+        s = 0.0
+        for col, w in weights.items():
+            val = float(h.get(col, 0) or 0)
+            s += val * float(w)
+        raw_scores.append(s)
+
+    scores_arr = np.array(raw_scores, dtype=float)
+    exp_s = np.exp(scores_arr - np.max(scores_arr))
+    probs = (exp_s / np.sum(exp_s)) * 100.0
+
+    # Sortera för att sätta opt_rank (1, 2, 3...)
+    order_idx = np.argsort(-scores_arr)
+    ranks = np.empty_like(order_idx)
+    ranks[order_idx] = np.arange(1, len(horses) + 1)
+
+    for i, h in enumerate(horses):
+        h["opt_score"] = round(float(scores_arr[i]) * 20.0, 1)
+        h["opt_rank"] = int(ranks[i])
+        h["opt_win_pct"] = round(float(probs[i]), 1)
+
+    return horses

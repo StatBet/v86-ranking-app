@@ -1498,6 +1498,11 @@ def get_hybrid_v3_round_spikes(
                 "env_name": env_name,
                 "env_r1": env_r1,
             })
+        # Kräv minst 15% spelprocent på spikförslagen (bevisat högre träff över 128 omgångar & 50k+)
+    pct_candidates = [c for c in candidates if _safe_float(c["horse"].get("percent"), 0.0) >= 15.0]
+    if len(pct_candidates) >= 3:
+        candidates = pct_candidates
+
 
     candidates.sort(key=lambda c: (c["prob"], _safe_float(c["horse"].get("opt_win_pct"), 0.0)), reverse=True)
 
@@ -1528,3 +1533,5 @@ def get_hybrid_v3_round_spikes(
             break
 
     return selected
+
+   

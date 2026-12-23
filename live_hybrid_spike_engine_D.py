@@ -1498,17 +1498,20 @@ def get_hybrid_v3_round_spikes(
                 "env_name": env_name,
                 "env_r1": env_r1,
             })
-        # Kräv minst 15% spelprocent på spikförslagen (bevisat högre träff över 128 omgångar & 50k+)
+            # Kräv minst 15% spelprocent på spikförslagen (bevisat högre träff över 128 omgångar & 50k+)
     pct_candidates = [c for c in candidates if _safe_float(c["horse"].get("percent"), 0.0) >= 15.0]
     if len(pct_candidates) >= 3:
         candidates = pct_candidates
 
+    # Toppspik 1 väljs efter högst Vinst% (53.9% träff över 128 omg), Toppspik 2 & Spik 3 efter Hybrid V3
+    by_win_pct = sorted(candidates, key=lambda c: (_safe_float(c["horse"].get("opt_win_pct"), 0.0), c["prob"]), reverse=True)
+    by_hybrid_v3 = sorted(candidates, key=lambda c: (c["prob"], _safe_float(c["horse"].get("opt_win_pct"), 0.0)), reverse=True)
 
-    candidates.sort(key=lambda c: (c["prob"], _safe_float(c["horse"].get("opt_win_pct"), 0.0)), reverse=True)
+    ordered_pool = ([by_win_pct[0]] if by_win_pct else []) + by_hybrid_v3
 
     selected = []
     used_races = set()
-    for cand in candidates:
+    for cand in ordered_pool:
         r_no = cand["race_no"]
         if r_no in used_races:
             continue
@@ -1516,7 +1519,10 @@ def get_hybrid_v3_round_spikes(
 
         horse = cand["horse"]
         pos = len(selected) + 1
-        horse["hybrid_selected_engine"] = f"Hybrid V3 ({cand['env_name']})"
+        if pos == 1:
+            horse["hybrid_selected_engine"] = f"Topp Vinst% + Hybrid V3 ({cand['env_name']})"
+        else:
+            horse["hybrid_selected_engine"] = f"Hybrid V3 ({cand['env_name']})"
         horse["hybrid_selected_percent"] = round(cand["prob"], 1)
         horse["hybrid_environment_percent"] = round(cand["env_r1"], 1)
         horse["hybrid_spike_position"] = pos
@@ -1533,5 +1539,3 @@ def get_hybrid_v3_round_spikes(
             break
 
     return selected
-
-   

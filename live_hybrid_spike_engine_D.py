@@ -1413,3 +1413,118 @@ def get_hybrid_round_spikes(
     )
 
     return selected
+# ============================================================
+# HYBRID V3 (Marknadsfri Ranking V3 + Linjär Miljö V3)
+# ============================================================
+
+HYBRID_V3_MODEL_FILE = ROOT / "config" / "hybrid_v3_spike_model.cbm"
+
+@lru_cache(maxsize=1)
+def _load_hybrid_v3_model():
+    cb = CatBoostClassifier()
+    cb.load_model(str(HYBRID_V3_MODEL_FILE))
+    return cb
+
+def get_hybrid_v3_round_spikes(
+    all_races: list[dict[str, Any]],
+    calculate_spike_score: Callable[[dict[str, Any], dict[str, Any]], float] | None = None,
+    rank_horses: Callable[[list[dict[str, Any]]], list[dict[str, Any]]] | None = None,
+    apply_value_flags: Callable[[list[dict[str, Any]], dict[str, Any]], list[dict[str, Any]]] | None = None,
+) -> list[dict[str, Any]]:
+    """
+    Tar ut 2 Toppspikar + 1 Spik med nya marknadsfria Hybrid V3 (54.5% / 51.5% / 30.3%)
+    och sätter exakt samma badges och fält som det befintliga UI:t i app.py förväntar sig.
+    """
+    from scripts.ranking_engine_v3 import apply_optimized_ranking
+
+    if not all_races:
+        return []
+
+    cb = _load_hybrid_v3_model()
+    candidates = []
+
+    for race_entry in all_races:
+        race = race_entry.get("race", race_entry)
+        horses = race_entry.get("horses", [])
+        if not horses:
+            continue
+
+        if "opt_rank" not in horses[0]:
+            apply_optimized_ranking(horses)
+
+        env_res = classify_environment(race_entry, horses)
+        env_name = env_res.get("environment", "Neutral")
+        env_r1 = float(env_res.get("profile", {}).get("rank1_pct", 26.8))
+
+        if env_name == "Extrem kaos":
+            continue
+
+        opt_sorted = sorted(horses, key=lambda h: float(h.get("opt_score", 0) or 0), reverse=True)
+        g12 = float(opt_sorted[0].get("opt_score", 0)) - float(opt_sorted[1].get("opt_score", 0)) if len(opt_sorted) > 1 else 0.0
+        g13 = float(opt_sorted[0].get("opt_score", 0)) - float(opt_sorted[2].get("opt_score", 0)) if len(opt_sorted) > 2 else g12
+
+        spk_sorted = sorted(horses, key=lambda h: float(h.get("spike_score", 0) or 0), reverse=True)
+        sg12 = float(spk_sorted[0].get("spike_score", 0) or 0) - float(spk_sorted[1].get("spike_score", 0) or 0) if len(spk_sorted) > 1 else 0.0
+
+        race_no = _safe_int(race.get("race_no"), 0)
+        start_type = str(race.get("start_type") or race.get("start") or "Unknown")
+        distance = _safe_float(race.get("distance"), 2140.0)
+        spread = _safe_float(get_race_metrics(horses).get("spread_1_8"), 0.0)
+        field_size = len(horses)
+
+        for h in horses:
+            if _safe_int(h.get("opt_rank"), 99) > 2:
+                continue
+            row = pd.DataFrame([{
+                "env_v3": str(env_name),
+                "env_v3_r1_pct": env_r1,
+                "opt_rank": _safe_int(h.get("opt_rank"), 1),
+                "opt_win_pct": _safe_float(h.get("opt_win_pct"), 0.0),
+                "opt_score": _safe_float(h.get("opt_score"), 0.0),
+                "opt_gap_1_2": g12,
+                "opt_gap_1_3": g13,
+                "spike_score": _safe_float(h.get("spike_score"), 0.0),
+                "spk_gap_1_2": sg12,
+                "spread": spread,
+                "field_size": field_size,
+                "start_type": start_type,
+                "distance": distance,
+            }])
+            prob = float(cb.predict_proba(row)[0, 1]) * 100.0
+            candidates.append({
+                "race_no": race_no,
+                "horse": h,
+                "prob": prob,
+                "env_name": env_name,
+                "env_r1": env_r1,
+            })
+
+    candidates.sort(key=lambda c: (c["prob"], _safe_float(c["horse"].get("opt_win_pct"), 0.0)), reverse=True)
+
+    selected = []
+    used_races = set()
+    for cand in candidates:
+        r_no = cand["race_no"]
+        if r_no in used_races:
+            continue
+        used_races.add(r_no)
+
+        horse = cand["horse"]
+        pos = len(selected) + 1
+        horse["hybrid_selected_engine"] = f"Hybrid V3 ({cand['env_name']})"
+        horse["hybrid_selected_percent"] = round(cand["prob"], 1)
+        horse["hybrid_environment_percent"] = round(cand["env_r1"], 1)
+        horse["hybrid_spike_position"] = pos
+
+        if pos <= 2:
+            horse.setdefault("badges", []).append("🟩 Toppspik")
+            horse["spike_badge_type"] = "Toppspik"
+        else:
+            horse.setdefault("badges", []).append("🟦 Spik")
+            horse["spike_badge_type"] = "Spik"
+
+        selected.append(horse)
+        if len(selected) == 3:
+            break
+
+    return selected

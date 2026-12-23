@@ -20,8 +20,9 @@ from live_hybrid_spike_engine_BEFORE_D_20260818 import (
     get_hybrid_round_spikes as get_legacy_hybrid_round_spikes,
 )
 from live_hybrid_spike_engine_D import (
-    get_hybrid_round_spikes as get_hybrid_d_round_spikes,
+    get_hybrid_v3_round_spikes as get_hybrid_d_round_spikes,
 )
+
 from loser_badge_helpers import apply_loser_badges_to_race
 from debug_live_lopp_sums import get_live_lopp_sum_debug
 #from loppbadge_sum_helpers import get_sum_loppbadge

@@ -1204,11 +1204,12 @@ if raw_data is not None:
 
         horses = probability_result["horses"]
 
-        # Only now switch to the V8X final rank for user-facing ranking/output.
+        # Sortera tabellen efter nya optimerade rankingen (Vinst% / opt_rank)
         horses = sorted(
             horses,
-            key=lambda h: h.get("_final_rank", h.get("base_model_rank", 999)),
+            key=lambda h: (h.get("opt_rank", 999), -h.get("opt_win_pct", 0)),
         )
+
         race_data["horses"] = horses
 
         for idx, h in enumerate(horses, start=1):
@@ -1232,9 +1233,8 @@ if raw_data is not None:
                     and "PREMIUM" not in str(b).upper()
                 ),
 
-                "Tot": h.get("total_score", 0),
-                "Ny Rank": h.get("opt_rank", ""),
                 "Vinst%": f"{h.get('opt_win_pct', 0):.1f}%",
+                "Tot": h.get("total_score", 0),
                 "Ny Poäng": h.get("opt_score", 0),
                 "AvgTid": h.get("avg_time", ""),
                 "Form": h.get("form_score", 0),

@@ -815,15 +815,11 @@ if raw_data is not None:
     #    Här uppstår den SLUTLIGA rankingordningen.
     processed_races = apply_v8x_postprocess(processed_races)
 
-    # 5) Environment V2 räknas OM på den slutliga fysiska rankingen.
-    #    Om Startpoäng/EPS/Rescue har flyttat hästar kan miljön därför migrera.
+    # 5) Miljö V3 räknas om på den nya optimerade rankingen (inkl. ev. manuella strykningar/skor/stallform)
     for race_data in processed_races:
         final_order = sorted(
             race_data.get("horses", []),
-            key=lambda h: h.get(
-                "_final_rank",
-                h.get("final_rank", 999),
-            ),
+            key=lambda h: h.get("opt_rank", 999),
         )
         classify_environment(
             race_data,
@@ -831,19 +827,10 @@ if raw_data is not None:
             stage="final",
         )
 
-    # 5B) SLUTLIG SKRÄLL-FALLBACK.
-    # Körs endast om hela omgången saknar 06/79.
-    # BRED-ENV A använder Final Environment V2.
-    # DIRECT-B använder frysta inom-lopp-ranker.
     processed_races = apply_final_skrall_fallback(
         processed_races
     )
 
-    # 5C) Sex frysta miljöövergångar (efter Skräll-fallback, före Hybrid D).
-    # Ändrar enbart final_environment_v2/profil; ursprungsmiljö sparas.
-    # Legacy/Skräll och separat B26 A/B-klassificering lämnas orörda.
-    for race_data in processed_races:
-        apply_six_environment_rules(race_data)
 
     # 6) Först NU körs den låsta Hybrid D:
     #    Final Environment V2 -> Spike V2 -> Hybrid-val -> Rescue V1.

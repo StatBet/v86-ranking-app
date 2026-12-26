@@ -611,93 +611,91 @@ def _apply_final_skrall_selection(processed_races: list[dict]) -> None:
 
 def apply_final_skrall_fallback(processed_races: list[dict]) -> list[dict]:
     """
-    OFFICIALLY FROZEN FINAL FALLBACK.
-
-    KÃ¶rs ENDAST om hela omgÃ¥ngen saknar Ã¶verlevande 06/79.
-
-    BRED-ENV A:
-        percent 3-8
-        frozen_post_rank <= 2
-        Final Environment V2 in {"Kaos", "Extrem kaos"}
-        NO PICK: starts <=10 OR win_percent <=5
-        Ingen max-1-regel.
-
-    DIRECT-B:
-        percent 6-9
-        frozen_prize_money_rank <= 4
-        vÃ¤lj hÃ¶gsta SpikeScore
-        NO PICK pÃ¥ vald kandidat: record_score <=8
-        max 1 per omgÃ¥ng.
-
-    BÃ¥da reglerna kÃ¶rs som union. Samma hÃ¤st rÃ¤knas bara en gÃ¥ng.
+    Slutlig kalibrerad skr?llbadge-motor:
+    1) 06-A + 79-A p? kalibrerade Milj? V3 (max 2 per omg?ng).
+    2) Sk?rpt DIRECT-B fallback (SpikeScore >= 220, max 1) endast p? 0-omg?ngar.
     """
-
     all_horses = _prepare_frozen_candidate_features(processed_races)
 
-    # Fallback fÃ¥r endast kÃ¶ras pÃ¥ en HEL 06/79-nollomgÃ¥ng.
-    if any(
-        h.get("skrall_selected", False)
-        and h.get("skrall_variant") in {"06", "79"}
-        for h in all_horses
-    ):
+    for h in all_horses:
+        _clean_skrall_badges(h)
+        h["skrall_selected"] = False
+        h["skrall_main"] = False
+        h["skrall_rescue"] = False
+        h["skrall_rescue2"] = False
+        h["skrall_premium"] = False
+        h["skrall_candidate"] = False
+        h["skrall_track1"] = False
+        h["skrall_track2"] = False
+        h["skrall_variant"] = ""
+        h["skrall_no_pick"] = False
+        h["skrall_no_pick_reason"] = ""
+
+    candidates: list[tuple[float, dict, str]] = []
+
+    for h in all_horses:
+        pct = _percent(h)
+
+        # 06-A (5-6 %)
+        is_06 = (
+            5 <= pct <= 6
+            and _int(h.get("frozen_speed_rank", 999), 999) <= 2
+            and _int(h.get("frozen_starts_rank", 999), 999) <= 6
+            and _int(h.get("frozen_driver_rank", 999), 999) <= 7
+            and _int(h.get("frozen_prize_money_rank", 999), 999) <= 6
+        )
+        if is_06:
+            if _int(h.get("post", 0), 0) >= 12:
+                h["skrall_no_pick"] = True
+                h["skrall_no_pick_reason"] = "06: Post >=12"
+            else:
+                prio = _float(h.get("spike_score", 0), 0.0) + _float(h.get("speed_score", 0), 0.0) * 2.0
+                candidates.append((prio, h, "06"))
+                continue
+
+        # 79-A p? kalibrerade Milj? V3 (Neutral / Solid)
+        env_v3 = str(h.get("final_environment_v2", "")).strip()
+        branch_a = (
+            _int(h.get("frozen_starts_rank", 999), 999) <= 4
+            and _int(h.get("frozen_win_rank", 999), 999) <= 3
+            and _int(h.get("frozen_form_rank", 999), 999) <= 5
+        )
+        branch_b = (
+            _int(h.get("frozen_starts_rank", 999), 999) <= 4
+            and _int(h.get("frozen_win_rank", 999), 999) <= 2
+            and _int(h.get("frozen_driver_rank", 999), 999) <= 4
+        )
+        if 7 <= pct <= 9 and env_v3 in {"Neutral", "Solid"} and (branch_a or branch_b):
+            driver_score = _float(h.get("driver_score", 0), 0.0)
+            latest_start_score = _float(h.get("latest_start_score", 0), 0.0)
+            if (
+                (driver_score <= 4 and _float(h.get("record_score", 0), 0.0) <= 13)
+                or (driver_score == 0 and latest_start_score <= 5)
+                or (driver_score <= 4 and latest_start_score == 0)
+            ):
+                h["skrall_no_pick"] = True
+                h["skrall_no_pick_reason"] = "79: Driver=0 + Latest<=5 OR Driver<=4 + Latest=0"
+            else:
+                prio = _float(h.get("spike_score", 0), 0.0) + _float(h.get("speed_score", 0), 0.0) * 2.0
+                candidates.append((prio, h, "79"))
+
+    if candidates:
+        candidates.sort(key=lambda item: item[0], reverse=True)
+        for _, horse, variant in candidates[:2]:
+            _mark_frozen_pick(horse, variant)
         return processed_races
 
-    # ---------------------------------------------------------
-    # BRED-ENV A
-    # 3-8 % + Post-rank <=2 + Final V2 Kaos/Extrem kaos
-    # ---------------------------------------------------------
-    bred_selected: list[dict] = []
-
-    for race_data in processed_races:
-        race = race_data.get("race", {})
-        environment = str(
-            race.get("final_environment_v2", "")
-        ).strip()
-
-        if environment not in {"Kaos", "Extrem kaos"}:
-            continue
-
-        for h in race_data.get("horses", []):
-            pct = _percent(h)
-
-            if (
-                3 <= pct <= 8
-                and _int(
-                    h.get("frozen_post_rank", 999),
-                    999,
-                ) <= 2
-            ):
-                # FROZEN NO PICK: BRED-ENV A
-                if (
-                    _float(h.get("starts", 0), 0.0) <= 10
-                    or _float(h.get("win_percent", 0), 0.0) <= 5
-                    or _float(h.get("win_score", 0), 0.0) <= 8
-                ):
-                    h["skrall_no_pick"] = True
-                    h["skrall_no_pick_reason"] = (
-                        "BRED-ENV A: Starts<=10 OR Win%<=5 OR WinScore<=8"
-                    )
-                    continue
-
-                bred_selected.append(h)
-
-    for h in bred_selected:
-        _mark_frozen_pick(h, "BRED-ENV A")
-
-    # ---------------------------------------------------------
-    # DIRECT-B
-    # 6-9 % + Prize-money-rank <=4
-    # hÃ¶gsta SpikeScore, max 1 per omgÃ¥ng
-    # ---------------------------------------------------------
+    # Sk?rpt DIRECT-B fallback endast p? 0-omg?ngar (SpikeScore >= 220, max 1)
     direct_pool = [
         h
         for h in all_horses
         if (
             6 <= _percent(h) <= 9
-            and _int(
-                h.get("frozen_prize_money_rank", 999),
-                999,
-            ) <= 4
+            and _int(h.get("frozen_prize_money_rank", 999), 999) <= 4
+            and _float(h.get("record_score", 0), 0.0) > 8
+            and _float(h.get("speed_score", 0), 0.0) > 10
+            and _float(h.get("recent_prize_score", 0), 0.0) > 0
+            and _float(h.get("spike_score", 0), 0.0) >= 220
         )
     ]
 
@@ -712,47 +710,13 @@ def apply_final_skrall_fallback(processed_races: list[dict]) -> list[dict]:
                 _name(h),
             ),
         )[0]
-
-        # FROZEN NO PICK: DIRECT-B.
-        # IMPORTANT: choose the same raw DIRECT-B candidate first, then apply
-        # NO PICK. This preserves the frozen DIRECT-B selection logic.
-        direct_b_no_pick = (
-            _float(direct_b.get("record_score", 0), 0.0) <= 8
-            or _float(direct_b.get("speed_score", 0), 0.0) <= 10
-            or _float(direct_b.get("recent_prize_score", 0), 0.0) <= 0
-        )
-
-        if direct_b_no_pick:
-            # DIRECT-B is removed, but if the same horse independently survived
-            # BRED-ENV A it remains a valid BRED-ENV A candidate.
-            if direct_b not in bred_selected:
-                direct_b["skrall_no_pick"] = True
-                direct_b["skrall_no_pick_reason"] = (
-                    "DIRECT-B: Record<=8 OR Speed<=10 OR RecentPrize<=0"
-                )
-        elif direct_b in bred_selected:
-            # Union: samma hÃ¤st ska endast vara en kandidat.
-            direct_b["badges"] = [
-                b
-                for b in direct_b.get("badges", [])
-                if "BRED-ENV A" not in str(b)
-            ]
-            direct_b["skrall_variant"] = ""
-            _mark_frozen_pick(
-                direct_b,
-                "BRED-ENV A + DIRECT-B",
-            )
-        else:
-            _mark_frozen_pick(direct_b, "DIRECT-B")
+        _mark_frozen_pick(direct_b, "DIRECT-B")
 
     return processed_races
 
 
-
 def apply_v8x_postprocess(processed_races: list[dict]) -> list[dict]:
-    """Apply all frozen final-ranking corrections + final SkrÃ¤ll selection."""
+    """Apply all frozen final-ranking corrections."""
     for race_data in processed_races:
         _apply_ranking_rules_to_race(race_data)
-
-    _apply_final_skrall_selection(processed_races)
     return processed_races

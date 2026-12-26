@@ -1,3 +1,4 @@
+import re
 import streamlit as st
 import pandas as pd
 import docx
@@ -118,6 +119,12 @@ def int_slider(label, value, min_value=-50, max_value=50, key=None):
 
 
 @st.fragment
+def format_horse_display_name(name: str) -> str:
+    if not name:
+        return ""
+    return re.sub(r"(?<!\s)([hvs]\d{1,2})$", r" \1", str(name).strip())
+
+
 def render_manual_adjustments(race_no, horses):
     """Render manual scratch/shoe/stable-form checkboxes without rerunning the full app."""
     with st.expander(f"Manuell strykning - Avdelning {race_no}"):
@@ -126,7 +133,7 @@ def render_manual_adjustments(race_no, horses):
             number = horse.get("number", 0)
             name = horse.get("horse", "")
             cols[idx % 3].checkbox(
-                f"{number} {name}",
+                f"{number} {format_horse_display_name(name)}",
                 value=False,
                 key=f"scratch_checkbox_{race_no}_{idx}_{name}",
             )
@@ -137,7 +144,7 @@ def render_manual_adjustments(race_no, horses):
             number = horse.get("number", 0)
             name = horse.get("horse", "")
             cols[idx % 3].checkbox(
-                f"{number} {name}",
+                f"{number} {format_horse_display_name(name)}",
                 value=False,
                 key=f"shoe_checkbox_{race_no}_{idx}_{name}",
             )
@@ -148,7 +155,7 @@ def render_manual_adjustments(race_no, horses):
             number = horse.get("number", 0)
             name = horse.get("horse", "")
             cols[idx % 3].checkbox(
-                f"{number} {name}",
+                f"{number} {format_horse_display_name(name)}",
                 value=False,
                 key=f"stall_checkbox_{race_no}_{idx}_{name}",
             )
@@ -1041,7 +1048,7 @@ if raw_data is not None:
 
             st.markdown(
                 f"""
-    {badge} **{horse.get("horse", horse.get("name", ""))}**
+    {badge} **{format_horse_display_name(horse.get("horse", horse.get("name", "")))}**
     — Avd {horse.get("race_no", "")}
     — Rank: {horse.get("_model_rank_live", horse.get("model_rank", ""))}
     — Score: {round(horse.get("total_score", 0), 1)}
@@ -1221,7 +1228,7 @@ if raw_data is not None:
             rows.append({
                 "Rank": idx,
                 "Nr": h.get("number", 0),
-                "Häst": h.get("horse", ""),
+                "Häst": format_horse_display_name(h.get("horse", "")),
                 "Kusk namn": h.get("driver", ""),
 
                 "Badges": "  ".join(

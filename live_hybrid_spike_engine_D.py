@@ -1461,6 +1461,7 @@ def get_hybrid_v3_round_spikes(
 
         opt_sorted = sorted(horses, key=lambda h: float(h.get("opt_score", 0) or 0), reverse=True)
         g12 = float(opt_sorted[0].get("opt_score", 0)) - float(opt_sorted[1].get("opt_score", 0)) if len(opt_sorted) > 1 else 0.0
+        win_g12 = float(opt_sorted[0].get("opt_win_pct", 0) or 0) - float(opt_sorted[1].get("opt_win_pct", 0) or 0) if len(opt_sorted) > 1 else float(opt_sorted[0].get("opt_win_pct", 0) or 0)
         g13 = float(opt_sorted[0].get("opt_score", 0)) - float(opt_sorted[2].get("opt_score", 0)) if len(opt_sorted) > 2 else g12
 
         spk_sorted = sorted(horses, key=lambda h: float(h.get("spike_score", 0) or 0), reverse=True)
@@ -1495,6 +1496,7 @@ def get_hybrid_v3_round_spikes(
                 "race_no": race_no,
                 "horse": h,
                 "prob": prob,
+                "win_gap_1_2": win_g12 if _safe_int(h.get("opt_rank"), 99) == 1 else 0.0,
                 "env_name": env_name,
                 "env_r1": env_r1,
             })
@@ -1504,7 +1506,14 @@ def get_hybrid_v3_round_spikes(
         candidates = pct_candidates
 
     # Toppspik 1 väljs efter högst Vinst% (53.9% träff över 128 omg), Toppspik 2 & Spik 3 efter Hybrid V3
-    by_win_pct = sorted(candidates, key=lambda c: (_safe_float(c["horse"].get("opt_win_pct"), 0.0), c["prob"]), reverse=True)
+    by_win_pct = sorted(
+        candidates,
+        key=lambda c: (
+            _safe_float(c["horse"].get("opt_win_pct"), 0.0) * (1.0 + _safe_float(c.get("win_gap_1_2"), 0.0) / 25.0),
+            c["prob"],
+        ),
+        reverse=True,
+    )
     by_hybrid_v3 = sorted(candidates, key=lambda c: (c["prob"], _safe_float(c["horse"].get("opt_win_pct"), 0.0)), reverse=True)
 
     ordered_pool = ([by_win_pct[0]] if by_win_pct else []) + by_hybrid_v3

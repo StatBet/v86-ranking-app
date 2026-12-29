@@ -1,4 +1,4 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 """
 V8X final post-processing layer.
@@ -683,6 +683,7 @@ def apply_final_skrall_fallback(processed_races: list[dict]) -> list[dict]:
         candidates.sort(key=lambda item: item[0], reverse=True)
         for _, horse, variant in candidates[:2]:
             _mark_frozen_pick(horse, variant)
+        _apply_dna4_skrall(processed_races)
         return processed_races
 
     # Sk?rpt DIRECT-B fallback endast p? 0-omg?ngar (SpikeScore >= 220, max 1)
@@ -712,6 +713,7 @@ def apply_final_skrall_fallback(processed_races: list[dict]) -> list[dict]:
         )[0]
         _mark_frozen_pick(direct_b, "DIRECT-B")
 
+    _apply_dna4_skrall(processed_races)
     return processed_races
 
 
@@ -719,4 +721,78 @@ def apply_v8x_postprocess(processed_races: list[dict]) -> list[dict]:
     """Apply all frozen final-ranking corrections."""
     for race_data in processed_races:
         _apply_ranking_rules_to_race(race_data)
+    _apply_dna4_skrall(processed_races)
     return processed_races
+
+
+_DNA4_PROFILES = {
+    (("spike", 3), ("win%", 1), ("plats%", 3)),
+    (("eps", 3), ("speed", 1), ("kusk", 3)),
+    (("eps", 3), ("speed", 1), ("spår", 1)),
+    (("spike", 3), ("eps", 1), ("win%", 3)),
+}
+
+
+def _apply_dna4_skrall(processed_races: list[dict]) -> None:
+    """Add DNA-4 skrall candidates (percent <= 15.0%) without overriding 06/79/DIRECT-B."""
+    for race_data in processed_races:
+        horses = race_data.get("horses") or []
+        if not horses:
+            continue
+
+        eps_vals = {}
+        odds_vals = {}
+        for h in horses:
+            hid = id(h)
+            st = _float(h.get("starts", 0), 0.0)
+            pm = _float(h.get("prize_money", 0), 0.0)
+            eps_vals[hid] = (pm / st) if st > 0 else 0.0
+            ao = h.get("avg_odds", None)
+            try:
+                ao_f = float(ao) if ao is not None and str(ao).strip() != "" else float("nan")
+            except (TypeError, ValueError):
+                ao_f = float("nan")
+            odds_vals[hid] = -ao_f if (ao_f == ao_f and ao_f > 0) else -9999.0
+
+        def _min_ranks(val_map: dict[int, float]) -> dict[int, int]:
+            ordered = sorted(val_map.values(), reverse=True)
+            rk_by_v = {}
+            for pos, v in enumerate(ordered, start=1):
+                rk_by_v.setdefault(v, pos)
+            return {hid: rk_by_v[v] for hid, v in val_map.items()}
+
+        param_ranks = [
+            ("spike", _feature_rank(horses, "spike_score")),
+            ("eps", _min_ranks(eps_vals)),
+            ("form", _feature_rank(horses, "form_score")),
+            ("odds", _min_ranks(odds_vals)),
+            ("win%", _feature_rank(horses, "win_score")),
+            ("plats%", _feature_rank(horses, "place_score")),
+            ("speed", _feature_rank(horses, "speed_score")),
+            ("kusk", _feature_rank(horses, "driver_score")),
+            ("senaste", _feature_rank(horses, "latest_start_score")),
+            ("spår", _feature_rank(horses, "post_score")),
+        ]
+
+        for h in horses:
+            if h.get("skrall_selected"):
+                continue
+            if _percent(h) > 15.0:
+                continue
+            hid = id(h)
+            l1, l3 = [], []
+            for idx_p, (pname, rmap) in enumerate(param_ranks):
+                rk = rmap.get(hid, 999)
+                if rk == 1:
+                    l1.append((idx_p, pname, 1))
+                elif rk <= 3:
+                    l3.append((idx_p, pname, 3))
+            picked = (l1 + l3)[:3]
+            picked.sort(key=lambda x: x[0])
+            dna3 = tuple((p, lv) for _, p, lv in picked)
+            if dna3 in _DNA4_PROFILES:
+                _mark_frozen_pick(h, "DNA-4")
+
+
+
+

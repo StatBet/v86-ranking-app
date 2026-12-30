@@ -1,10 +1,11 @@
-import re
+﻿import re
 import streamlit as st
 import pandas as pd
 import docx
 from datetime import datetime
 from supabase import create_client
 from skrall_badge_engine import apply_skrall_badges
+from v4_hybrid_ranking import apply_v4_hybrid_ranking
 from v8x_postprocess import (
     apply_v8x_postprocess,
     apply_final_skrall_fallback,
@@ -1411,3 +1412,4 @@ if raw_data is not None:
                     ),
                 }
             )
+

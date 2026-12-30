@@ -48,7 +48,7 @@ def apply_v4_hybrid_ranking(processed_races: list[dict]) -> list[dict]:
             continue
         env_name = str(race_data.get("environment") or (race_data.get("race") or {}).get("environment") or "Neutral")
         n = len(horses)
-        all_needed = set(feat_names) | set(chaos_feats)
+        all_needed = set(feat_names) | set(chaos_feats) | {"new_form_raw", "eps_raw"}
         raw_cols = {c: np.zeros(n, dtype=float) for c in all_needed if not c.startswith("chaos_x_") and c != "spår_x_speed"}
 
         for i, h in enumerate(horses):
@@ -114,3 +114,4 @@ def apply_v4_hybrid_ranking(processed_races: list[dict]) -> list[dict]:
             h["v4_rank"] = int(ranks[i])
             h["v4_win_pct"] = round(float(probs[i]), 1)
     return processed_races
+

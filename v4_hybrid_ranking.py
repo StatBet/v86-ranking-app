@@ -1,0 +1,112 @@
+﻿import json, math, re
+from pathlib import Path
+import numpy as np
+from scripts.ranking_engine_v3 import get_avg_odds_score, split_history_parts
+
+ROOT = Path(__file__).resolve().parent
+CFG_PATH = ROOT / "config" / "v4_hybrid_weights.json"
+V31_PATH = ROOT / "config" / "optimized_ranking_weights_v3.json"
+
+def calc_new_form(history: list[dict], cfg: dict) -> tuple[float, float]:
+    if not history:
+        return 0.0, 0.0
+    p_base = cfg["place_base"]
+    t_mults = cfg["track_mult"]
+    recency = cfg["recency"]
+    tot_form, purses = 0.0, []
+    for idx, race in enumerate(history[:5]):
+        parts = split_history_parts(race.get("raw", ""))
+        if len(parts) < 3:
+            continue
+        trk_raw, plc_raw = parts[0].strip(), parts[2].strip().lower()
+        purse_k = 35.0
+        if len(parts) >= 7:
+            m = re.search(r"(\d+)", parts[6])
+            if m:
+                purse_k = max(5.0, float(m.group(1)))
+        purses.append(purse_k)
+        p_val = float(p_base.get(plc_raw, 0.0))
+        p_mult = float(np.clip((purse_k / 40.0) ** 0.55, 0.55, 2.35))
+        t_mult = next((float(tm) for tname, tm in t_mults.items() if trk_raw.startswith(tname)), 1.0)
+        tot_form += p_val * p_mult * t_mult * float(recency[idx])
+    return tot_form, (float(np.mean(purses)) if purses else 0.0)
+
+def apply_v4_hybrid_ranking(processed_races: list[dict]) -> list[dict]:
+    """Add v4_score, v4_rank and v4_win_pct to each horse without altering V3.1 scores."""
+    if not CFG_PATH.exists() or not V31_PATH.exists():
+        return processed_races
+    cfg = json.loads(CFG_PATH.read_text(encoding="utf-8"))
+    w_v31 = json.loads(V31_PATH.read_text(encoding="utf-8"))
+    feat_names = cfg["features"]
+    w_sm = np.array(cfg["softmax_weights"], dtype=float)
+    fav_envs = set(cfg["fav_solid_envs"])
+
+    for race_data in processed_races:
+        horses = race_data.get("horses") or []
+        if not horses:
+            continue
+        env_name = str(race_data.get("environment") or (race_data.get("race") or {}).get("environment") or "Neutral")
+        n = len(horses)
+        raw_cols = {c: np.zeros(n, dtype=float) for c in set(feat_names) if not c.startswith("chaos_x_") and c != "spår_x_speed"}
+
+        for i, h in enumerate(horses):
+            st = float(h.get("starts") or 0.0)
+            pm = float(h.get("prize_money") or 0.0)
+            eps_raw = (pm / st) if st > 0 else 0.0
+            fresh_eps = pm / (st + 5.0)
+            ao = h.get("avg_odds")
+            try:
+                ao_f = float(ao) if ao is not None and str(ao).strip() != "" else float("nan")
+            except (TypeError, ValueError):
+                ao_f = float("nan")
+            log_odds = -math.log(ao_f) if (ao_f == ao_f and ao_f > 0) else -5.0
+            ao_sc = get_avg_odds_score(ao_f if (ao_f == ao_f and ao_f > 0) else None)
+            nf_raw, avg_purse = calc_new_form(h.get("history") or [], cfg)
+
+            v3_raw = sum(float(h.get(col) or 0.0) * float(w) for col, w in w_v31.items() if col in h)
+            vals = {
+                "v3_raw": v3_raw, "new_form_raw": nf_raw, "avg_recent_purse": avg_purse,
+                "eps_raw": eps_raw, "fresh_eps": fresh_eps, "avg_odds_score": ao_sc, "log_odds": log_odds,
+            }
+            for c in raw_cols:
+                if c in vals:
+                    raw_cols[c][i] = vals[c]
+                elif c not in ("new_form_score", "eps_score_ny"):
+                    raw_cols[c][i] = float(h.get(c) or 0.0)
+
+        if "new_form_score" in raw_cols:
+            mx_f = float(np.max(raw_cols["new_form_raw"])) if n else 0.0
+            raw_cols["new_form_score"] = (raw_cols["new_form_raw"] / mx_f) * 25.0 if mx_f > 0 else np.zeros(n)
+        if "eps_score_ny" in raw_cols:
+            mx_e = float(np.max(raw_cols["eps_raw"])) if n else 0.0
+            raw_cols["eps_score_ny"] = (raw_cols["eps_raw"] / mx_e) * 25.0 if mx_e > 0 else np.zeros(n)
+
+        z_cols = {}
+        for c, arr in raw_cols.items():
+            sd = float(np.std(arr, ddof=1)) if n > 1 else 0.0
+            z_cols[c] = (arr - float(np.mean(arr))) / sd if sd > 0 else np.zeros(n)
+
+        is_chaos = 1.0 if env_name in ("Kaos", "Extrem kaos") else 0.0
+        z_cols["chaos_x_spår"] = is_chaos * z_cols.get("post_score", np.zeros(n))
+        z_cols["chaos_x_nyform"] = is_chaos * z_cols.get("new_form_score", np.zeros(n))
+        z_cols["chaos_x_speed"] = is_chaos * z_cols.get("speed_score", np.zeros(n))
+        z_cols["chaos_x_v3"] = is_chaos * z_cols.get("v3_raw", np.zeros(n))
+        z_cols["spår_x_speed"] = z_cols.get("post_score", np.zeros(n)) * z_cols.get("speed_score", np.zeros(n))
+
+        X = np.column_stack([z_cols[fn] for fn in feat_names])
+        sm_raw = X @ w_sm
+        sd_sm = float(np.std(sm_raw, ddof=1)) if n > 1 else 0.0
+        sm_z = (sm_raw - float(np.mean(sm_raw))) / sd_sm if sd_sm > 0 else np.zeros(n)
+
+        w_v3 = float(cfg["fav_solid_v3_weight"]) if env_name in fav_envs else float(cfg["other_envs_v3_weight"])
+        hyb = w_v3 * z_cols["v3_raw"] + (1.0 - w_v3) * sm_z
+        ex = np.exp(hyb - float(np.max(hyb)))
+        probs = (ex / float(np.sum(ex))) * 100.0
+        order = np.argsort(-hyb, kind="mergesort")
+        ranks = np.empty(n, dtype=int); ranks[order] = np.arange(1, n + 1)
+
+        for i, h in enumerate(horses):
+            h["v4_score"] = round(float(hyb[i]), 4)
+            h["v4_rank"] = int(ranks[i])
+            h["v4_win_pct"] = round(float(probs[i]), 1)
+    return processed_races

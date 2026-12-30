@@ -838,6 +838,13 @@ if raw_data is not None:
     processed_races = apply_final_skrall_fallback(
         processed_races
     )
+    processed_races = apply_v4_hybrid_ranking(processed_races)
+    for race_data in processed_races:
+        for h in race_data.get('horses', []):
+            if 'v4_rank' in h:
+                h['opt_rank'] = h['v4_rank']
+                h['opt_win_pct'] = h['v4_win_pct']
+                h['opt_score'] = round(50.0 + float(h['v4_score']) * 10.0, 1)
 
 
     # 6) Först NU körs den låsta Hybrid D:
@@ -1412,4 +1419,5 @@ if raw_data is not None:
                     ),
                 }
             )
+
 

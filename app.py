@@ -1030,19 +1030,16 @@ if raw_data is not None:
 
             selected_percent = horse.get(
                 "hybrid_selected_percent"
-            )
             v4_wp = horse.get('v4_win_pct', horse.get('opt_win_pct'))
 
             if selected_percent is not None:
                 chance_text = (
                     f"**V4-vinst%: {float(v4_wp):.1f}%**" if v4_wp is not None else f"**Hybridchans: {float(selected_percent):.1f}%** "
                     f"({selected_engine})"
-                )
             else:
                 chance_text = "**Hybridchans: saknas**"
 
 
-                )
 
             st.markdown(
                 f"""

@@ -1030,16 +1030,33 @@ if raw_data is not None:
 
             selected_percent = horse.get(
                 "hybrid_selected_percent"
+            )
             v4_wp = horse.get('v4_win_pct', horse.get('opt_win_pct'))
 
             if selected_percent is not None:
                 chance_text = (
-                    f"**V4-vinst%: {float(v4_wp):.1f}%**" if v4_wp is not None else f"**Hybridchans: {float(selected_percent):.1f}%** "
+                    f"**V4-vinst%: {float(v4_wp):.1f}%** | Hybridchans: {float(selected_percent):.1f}% " if v4_wp is not None else f"**Hybridchans: {float(selected_percent):.1f}%** "
                     f"({selected_engine})"
+                )
             else:
                 chance_text = "**Hybridchans: saknas**"
 
+            st.caption(
+                f"Hybridmotor: {selected_engine} | "
+                f"Spikeprofil: "
+                f"{horse.get('hybrid_spike_percent', 'saknas')} | "
+                f"Rank1-miljö: "
+                f"{horse.get('hybrid_environment_percent', 'saknas')}"
+            )
 
+            value_names = horse.get("value_candidate_names", [])
+            value_text = ""
+
+            if value_names:
+                value_text = (
+                    "\n\nSystem-only valuekandidat(er): "
+                    + ", ".join(value_names)
+                )
 
             st.markdown(
                 f"""
@@ -1050,7 +1067,7 @@ if raw_data is not None:
     — SpikeScore: {round(horse.get("spike_score", 0), 1)}
     — Spel%: {horse.get("percent", 0)}%
     {chance_text}
-
+    {value_text}
     """
             )
 
@@ -1407,8 +1424,6 @@ if raw_data is not None:
                     ),
                 }
             )
-
-
 
 
 

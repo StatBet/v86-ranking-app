@@ -815,6 +815,9 @@ if raw_data is not None:
         rank_horses=_rank_horses_by_total_score,
         apply_value_flags=apply_system_only_value_flags,
     )
+    for _rd in processed_races:
+        for _h in _rd.get('horses', []):
+            _h['badges'] = [_b for _b in _h.get('badges', []) if not any(_k in str(_b) for _k in ('Toppspik', 'Topp', '🟦 Spik', '🟩'))]
 
     # 3) Fryst Skrällmotor får exakt samma legacy leaf-data som tidigare.
     processed_races = apply_skrall_badges(processed_races)
@@ -1419,6 +1422,7 @@ if raw_data is not None:
                     ),
                 }
             )
+
 
 
 

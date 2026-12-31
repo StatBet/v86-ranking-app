@@ -1031,10 +1031,11 @@ if raw_data is not None:
             selected_percent = horse.get(
                 "hybrid_selected_percent"
             )
+            v4_wp = horse.get('v4_win_pct', horse.get('opt_win_pct'))
 
             if selected_percent is not None:
                 chance_text = (
-                    f"**Hybridchans: {float(selected_percent):.1f}%** "
+                    f"**V4-vinst%: {float(v4_wp):.1f}%** | Hybridchans: {float(selected_percent):.1f}% " if v4_wp is not None else f"**Hybridchans: {float(selected_percent):.1f}%** "
                     f"({selected_engine})"
                 )
             else:
@@ -1341,10 +1342,11 @@ if raw_data is not None:
                 "final_environment_leaf_v2",
             )
 
-            environment_text_v2 = environment_label(
-                environment_v2,
-                environment_profile_v2,
-            )
+            _V4_ENV_STATS = {"Favoritrank": {"rank1_pct": 46.0, "top3_pct": 78.7, "top5_pct": 93.1, "rank6plus_pct": 6.9}, "Solid": {"rank1_pct": 33.3, "top3_pct": 70.7, "top5_pct": 86.4, "rank6plus_pct": 13.6}, "Neutral": {"rank1_pct": 30.2, "top3_pct": 59.0, "top5_pct": 74.4, "rank6plus_pct": 25.6}, "Öppet": {"rank1_pct": 27.5, "top3_pct": 60.1, "top5_pct": 76.1, "rank6plus_pct": 23.9}, "Kaos": {"rank1_pct": 15.9, "top3_pct": 50.4, "top5_pct": 68.1, "rank6plus_pct": 31.9}, "Extrem kaos": {"rank1_pct": 15.7, "top3_pct": 41.3, "top5_pct": 60.3, "rank6plus_pct": 39.7}}
+            _disp_prof = dict(environment_profile_v2) if isinstance(environment_profile_v2, dict) else None
+            if _disp_prof is not None and environment_v2 in _V4_ENV_STATS:
+                _disp_prof.update(_V4_ENV_STATS[environment_v2])
+            environment_text_v2 = environment_label(environment_v2, _disp_prof)
 
             # Detta är FINAL Environment V2 och är även input till Hybrid D.
             if environment_v2 == "Favoritrank":
@@ -1422,6 +1424,7 @@ if raw_data is not None:
                     ),
                 }
             )
+
 
 
 

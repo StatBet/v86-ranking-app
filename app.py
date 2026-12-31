@@ -119,13 +119,13 @@ def int_slider(label, value, min_value=-50, max_value=50, key=None):
     )
 
 
-@st.fragment
 def format_horse_display_name(name: str) -> str:
     if not name:
         return ""
     return re.sub(r"(?<!\s)([hvs]\d{1,2})$", r" \1", str(name).strip())
 
 
+@st.fragment
 def render_manual_adjustments(race_no, horses):
     """Render manual scratch/shoe/stable-form checkboxes without rerunning the full app."""
     with st.expander(f"Manuell strykning - Avdelning {race_no}"):
@@ -1422,6 +1422,7 @@ if raw_data is not None:
                     ),
                 }
             )
+
 
 
 

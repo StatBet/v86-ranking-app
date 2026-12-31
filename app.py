@@ -271,7 +271,7 @@ with st.sidebar.expander("Senaste 5 prispengar"):
 
 
 with st.sidebar.expander("Kuskmodell"):
-    st.caption("Automatisk kuskpoäng hämtas från config/driver_stats.json.")
+    if False: st.caption("Automatisk kuskpoäng hämtas från config/driver_stats.json.")
 
     scoring_rules["driver_min_starts"] = int_slider(
         "Minsta antal lopp för kuskpoäng",
@@ -359,7 +359,7 @@ with st.sidebar.expander("Starter"):
 
 
 with st.sidebar.expander("Rekord"):
-    st.caption("Rekordpoängen beräknas nu relativt inom loppet.")
+    if False: st.caption("Rekordpoängen beräknas nu relativt inom loppet.")
 
 
     
@@ -651,7 +651,7 @@ if raw_data is not None:
 
         scratched_count = len(all_horses) - len(horses)
         if scratched_count:
-            st.caption(f"Strukna hästar: {scratched_count}")
+            if False: st.caption(f"Strukna hästar: {scratched_count}")
 
         if not horses:
             st.error("Alla hästar i avdelningen är markerade som strukna.")
@@ -761,7 +761,7 @@ if raw_data is not None:
         race["is_compact"] = is_compact
         race["debug_sums"] = debug_sums  
 
-        #st.caption(
+        #if False: st.caption(
             #f"DEBUG lopp-summor | "        
             #f"TotalSum: {debug_sums['total_sum']} | "
             #f"SpikeSum: {debug_sums['spike_sum']} | "
@@ -1035,13 +1035,13 @@ if raw_data is not None:
 
             if selected_percent is not None:
                 chance_text = (
-                    f"**V4-vinst%: {float(v4_wp):.1f}%** | Hybridchans: {float(selected_percent):.1f}% " if v4_wp is not None else f"**Hybridchans: {float(selected_percent):.1f}%** "
+                    f"**V4-vinst%: {float(v4_wp):.1f}%** " if v4_wp is not None else f"**Hybridchans: {float(selected_percent):.1f}%** "
                     f"({selected_engine})"
                 )
             else:
                 chance_text = "**Hybridchans: saknas**"
 
-            st.caption(
+            if False: st.caption(
                 f"Hybridmotor: {selected_engine} | "
                 f"Spikeprofil: "
                 f"{horse.get('hybrid_spike_percent', 'saknas')} | "
@@ -1052,7 +1052,7 @@ if raw_data is not None:
             value_names = horse.get("value_candidate_names", [])
             value_text = ""
 
-            if value_names:
+            if False and value_names:
                 value_text = (
                     "\n\nSystem-only valuekandidat(er): "
                     + ", ".join(value_names)
@@ -1380,7 +1380,7 @@ if raw_data is not None:
                 )
 
             else:
-                st.caption(
+                if False: st.caption(
                     environment_text_v2
                 )
 
@@ -1389,7 +1389,7 @@ if raw_data is not None:
                 initial_environment_v2
                 != environment_v2
             ):
-                st.caption(
+                if False: st.caption(
                     "Environment V2: "
                     f"{initial_environment_v2} "
                     f"→ {environment_v2} "
@@ -1424,6 +1424,7 @@ if raw_data is not None:
                     ),
                 }
             )
+
 
 
 

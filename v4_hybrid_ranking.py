@@ -11,25 +11,31 @@ def calc_new_form(history: list[dict], cfg: dict) -> tuple[float, float, float]:
     if not history:
         return 0.0, 0.0, 0.0
     p_base, t_mults, recency = cfg["place_base"], cfg["track_mult"], cfg["recency"]
-    tot_form, purses = 0.0, []
+    tot_form, known_purses = 0.0, []
     for idx, race in enumerate(history[:5]):
         parts = split_history_parts(race.get("raw", ""))
         if len(parts) < 3:
             continue
         trk_raw, plc_raw = parts[0].strip(), parts[2].strip().lower()
-        purse_k = 35.0
+        raw_pk = -1.0
         if len(parts) >= 7:
             m = re.search(r"(\d+)", parts[6])
             if m:
-                raw_pk = float(m.group(1)); purse_k = 40.0 if raw_pk == 0.0 else max(5.0, raw_pk)
-        purses.append(purse_k)
+                raw_pk = float(m.group(1))
+        if raw_pk > 0.0:
+            purse_k = max(5.0, raw_pk)
+            known_purses.append(purse_k)
+        elif raw_pk == 0.0:
+            purse_k = 25.0
+        else:
+            purse_k = 30.0
         p_val = float(p_base.get(plc_raw, 0.0))
         p_mult = float(np.clip((purse_k / 40.0) ** 0.55, 0.55, 2.35))
         t_mult = next((float(tm) for tname, tm in t_mults.items() if trk_raw.startswith(tname)), 1.0)
         tot_form += p_val * p_mult * t_mult * float(recency[idx])
-    if not purses:
-        return tot_form, 0.0, 0.0
-    return tot_form, float(np.mean(purses)), float(np.max(purses))
+    if not known_purses:
+        return tot_form, 25.0, 25.0
+    return tot_form, float(np.mean(known_purses)), float(np.max(known_purses))
 
 def apply_v4_hybrid_ranking(processed_races: list[dict]) -> list[dict]:
     """Add v4_score, v4_rank and v4_win_pct with Travankan class/purse/fresh-EPS/odds boost."""
@@ -146,4 +152,5 @@ def apply_v4_hybrid_ranking(processed_races: list[dict]) -> list[dict]:
             h["v4_rank"] = int(ranks[i])
             h["v4_win_pct"] = round(float(probs[i]), 1)
     return processed_races
+
 

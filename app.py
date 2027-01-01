@@ -661,6 +661,7 @@ if raw_data is not None:
         # ranking, badge, environment, Hybrid and V8X calculation.
         horses = add_dynamic_scores(horses, race)
 
+        for _h in horses: _h["environment"] = race.get("final_environment_v2", race.get("environment", ""))
         horses = apply_loser_badges_to_race(horses)
 
        
@@ -749,6 +750,7 @@ if raw_data is not None:
             h["race_track"] = race.get("track", "")
             h["spike_score"] = calculate_spike_score(h, race_for_badges)
 
+        for _h in horses: _h["environment"] = race.get("final_environment_v2", race.get("environment", ""))
         horses = apply_loser_badges_to_race(horses)
 
         debug_sums = get_live_lopp_sum_debug(horses)
@@ -1101,6 +1103,7 @@ if raw_data is not None:
                     if badge != "🔴"
                 ]
 
+        for _h in horses: _h["environment"] = race.get("final_environment_v2", race.get("environment", ""))
         horses = apply_loser_badges_to_race(horses)
 
         metrics = get_race_metrics(horses)
@@ -1424,6 +1427,7 @@ if raw_data is not None:
                     ),
                 }
             )
+
 
 
 

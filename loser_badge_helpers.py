@@ -78,7 +78,10 @@ def _v4_loser_eval(h):
     spel = _num(h.get("percent", 99.0))
     spike = _num(h.get("spike_score", 999.0))
     speed = _num(h.get("speed_score", 99.0))
+    env = str(h.get("environment") or h.get("final_environment_v2") or "")
     has_dot = (v4_pct <= 2.5 and v4_rk >= 8 and spel <= 4.0 and spike < 190.0)
+    if has_dot and env in ("Kaos", "Extrem kaos"):
+        has_dot = (v4_pct <= 1.5 and spike < 160.0 and speed <= 12.0)
     has_sq = (v4_pct <= 1.2 and v4_rk >= 10 and spel <= 2.0 and spike < 155.0 and speed <= 10.0)
     return has_dot, has_sq
 
@@ -122,3 +125,4 @@ def apply_loser_badges_to_race(horses):
         if sq:
             h["badges"].append(RED_SQ)
     return horses
+

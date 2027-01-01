@@ -1,174 +1,174 @@
-﻿{
-    "spel_percent_points":  [
-                                25,
-                                20,
-                                16,
-                                12,
-                                8,
-                                4,
-                                0
-                            ],
-    "spel_percent_group_threshold":  3,
-    "avg_odds_ranges":  [
-                            {
-                                "min":  0,
-                                "max":  3,
-                                "points":  20
-                            },
-                            {
-                                "min":  3,
-                                "max":  6,
-                                "points":  16
-                            },
-                            {
-                                "min":  6,
-                                "max":  10,
-                                "points":  12
-                            },
-                            {
-                                "min":  10,
-                                "max":  20,
-                                "points":  8
-                            },
-                            {
-                                "min":  20,
-                                "max":  999,
-                                "points":  0
-                            }
-                        ],
-    "win_percent_points":  [
-                               25,
-                               20,
-                               16,
-                               12,
-                               8,
-                               4,
-                               0
-                           ],
-    "win_percent_group_threshold":  5,
-    "place_percent_points":  [
-                                 20,
-                                 16,
-                                 12,
-                                 8,
-                                 4,
-                                 2,
-                                 0
-                             ],
-    "place_percent_group_threshold":  5,
-    "prize_money_points":  [
-                               20,
-                               16,
-                               12,
-                               8,
-                               4,
-                               2,
-                               0
-                           ],
-    "prize_money_group_threshold_percent":  5,
-    "form_points":  {
-                        "1":  10,
-                        "2":  7,
-                        "3":  5,
-                        "4":  3,
-                        "5":  2,
-                        "0":  0,
-                        "d":  -5
-                    },
-    "track_form_points":  {
-                              "Solvalla":  1,
-                              "Åby":  1,
-                              "Jägersro":  1
-                          },
-    "latest_start_points":  {
-                                "1":  10,
-                                "2":  7,
-                                "3":  5,
-                                "4":  3,
-                                "5":  2,
-                                "0":  0,
-                                "d":  0
-                            },
-    "starts_points":  [
-                          {
-                              "min":  0,
-                              "max":  5,
-                              "points":  0
-                          },
-                          {
-                              "min":  6,
-                              "max":  15,
-                              "points":  5
-                          },
-                          {
-                              "min":  16,
-                              "max":  30,
-                              "points":  10
-                          },
-                          {
-                              "min":  31,
-                              "max":  60,
-                              "points":  15
-                          },
-                          {
-                              "min":  61,
-                              "max":  9999,
-                              "points":  20
-                          }
-                      ],
-    "record_points":  [
-                          {
-                              "max":  12.0,
-                              "points":  20
-                          },
-                          {
-                              "max":  13.0,
-                              "points":  16
-                          },
-                          {
-                              "max":  14.0,
-                              "points":  12
-                          },
-                          {
-                              "max":  15.0,
-                              "points":  8
-                          },
-                          {
-                              "max":  99.0,
-                              "points":  0
-                          }
-                      ],
-    "american_wagon_bonus":  5,
-    "american_wagon_max_recent_count":  2,
-    "gallop_penalty":  -20,
-    "gallop_penalty_min_count":  2,
-    "gender_penalty_sto_mixed":  -5,
-    "distance_addition_penalty":  {
-                                      "1640":  -10,
-                                      "2140":  -6,
-                                      "2640":  -4
-                                  },
-    "recent_prize_ranges":  [
-                                {
-                                    "min":  81000,
-                                    "max":  99000,
-                                    "points":  5
-                                },
-                                {
-                                    "min":  100000,
-                                    "max":  149000,
-                                    "points":  8
-                                },
-                                {
-                                    "min":  150000,
-                                    "max":  500000,
-                                    "points":  10
-                                },
-                                {
-                                    "min":  501000,
-                                    "max":  null,
-                                    "points":  15
-                                }
-                            ],
-    "distance_addition_step_extra":  "-2"
+{
+  "spel_percent_points": [
+    25,
+    20,
+    16,
+    12,
+    8,
+    4,
+    0
+  ],
+  "spel_percent_group_threshold": 3,
+  "avg_odds_ranges": [
+    {
+      "min": 0,
+      "max": 3,
+      "points": 20
+    },
+    {
+      "min": 3,
+      "max": 6,
+      "points": 16
+    },
+    {
+      "min": 6,
+      "max": 10,
+      "points": 12
+    },
+    {
+      "min": 10,
+      "max": 20,
+      "points": 8
+    },
+    {
+      "min": 20,
+      "max": 999,
+      "points": 0
+    }
+  ],
+  "win_percent_points": [
+    25,
+    20,
+    16,
+    12,
+    8,
+    4,
+    0
+  ],
+  "win_percent_group_threshold": 5,
+  "place_percent_points": [
+    20,
+    16,
+    12,
+    8,
+    4,
+    2,
+    0
+  ],
+  "place_percent_group_threshold": 5,
+  "prize_money_points": [
+    20,
+    16,
+    12,
+    8,
+    4,
+    2,
+    0
+  ],
+  "prize_money_group_threshold_percent": 5,
+  "form_points": {
+    "1": 10,
+    "2": 7,
+    "3": 5,
+    "4": 3,
+    "5": 2,
+    "0": 0,
+    "d": -5
+  },
+  "track_form_points": {
+    "Solvalla": 1,
+    "Åby": 1,
+    "Jägersro": 1
+  },
+  "latest_start_points": {
+    "1": 10,
+    "2": 7,
+    "3": 5,
+    "4": 3,
+    "5": 2,
+    "0": 0,
+    "d": 0
+  },
+  "starts_points": [
+    {
+      "min": 0,
+      "max": 5,
+      "points": 0
+    },
+    {
+      "min": 6,
+      "max": 15,
+      "points": 5
+    },
+    {
+      "min": 16,
+      "max": 30,
+      "points": 10
+    },
+    {
+      "min": 31,
+      "max": 60,
+      "points": 15
+    },
+    {
+      "min": 61,
+      "max": 9999,
+      "points": 20
+    }
+  ],
+  "record_points": [
+    {
+      "max": 12.0,
+      "points": 20
+    },
+    {
+      "max": 13.0,
+      "points": 16
+    },
+    {
+      "max": 14.0,
+      "points": 12
+    },
+    {
+      "max": 15.0,
+      "points": 8
+    },
+    {
+      "max": 99.0,
+      "points": 0
+    }
+  ],
+  "american_wagon_bonus": 5,
+  "american_wagon_max_recent_count": 2,
+  "gallop_penalty": -20,
+  "gallop_penalty_min_count": 2,
+  "gender_penalty_sto_mixed": -5,
+  "distance_addition_penalty": {
+    "1640": -10,
+    "2140": -6,
+    "2640": -4
+  },
+  "recent_prize_ranges": [
+    {
+      "min": 81000,
+      "max": 99000,
+      "points": 5
+    },
+    {
+      "min": 100000,
+      "max": 149000,
+      "points": 8
+    },
+    {
+      "min": 150000,
+      "max": 500000,
+      "points": 10
+    },
+    {
+      "min": 501000,
+      "max": null,
+      "points": 15
+    }
+  ],
+  "distance_addition_step_extra": "-2"
 }

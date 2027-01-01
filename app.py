@@ -1019,6 +1019,28 @@ if raw_data is not None:
     with summary_placeholder.container():
         st.subheader("🎯 Omgångens spikförslag")
 
+        for _rd in processed_races:
+            _hs_v4 = sorted(_rd.get("horses", []), key=lambda _x: int(_x.get("v4_rank", 99)))
+            _hs_sp = sorted(_rd.get("horses", []), key=lambda _x: -float(_x.get("spike_score", 0)))
+            _sp_rk = {id(_x): _i + 1 for _i, _x in enumerate(_hs_sp)}
+            _gap12 = (float(_hs_v4[0].get("v4_win_pct", 0)) - float(_hs_v4[1].get("v4_win_pct", 0))) if len(_hs_v4) > 1 else 0.0
+            for _h in _rd.get("horses", []):
+                _h["_v4_gap12"] = _gap12
+                _h["_spike_rk_race"] = _sp_rk.get(id(_h), 99)
+
+        def _kombo4_sc(_h):
+            return (
+                0.5 * float(_h.get("hybrid_selected_percent") or 0.0)
+                + 0.5 * float(_h.get("v4_win_pct") or 0.0)
+                + 0.5 * float(_h.get("_v4_gap12") or 0.0)
+                + (4.0 if int(_h.get("_spike_rk_race", 99)) == 1 else 0.0)
+            )
+
+        if top_spikes:
+            _sp1 = sorted(top_spikes, key=lambda _h: (0 if int(_h.get("v4_rank", 99)) == 1 else 1, -_kombo4_sc(_h)))[0]
+            _rest = sorted([_h for _h in top_spikes if id(_h) != id(_sp1)], key=lambda _h: -_kombo4_sc(_h))
+            top_spikes = [_sp1] + _rest
+
         for i, horse in enumerate(top_spikes, start=1):
             if i > 3:
                 continue
@@ -1427,6 +1449,7 @@ if raw_data is not None:
                     ),
                 }
             )
+
 
 
 

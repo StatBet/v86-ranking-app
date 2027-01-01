@@ -27,8 +27,10 @@ def calc_new_form(history: list[dict], cfg: dict) -> tuple[float, float, float]:
             known_purses.append(purse_k)
         elif raw_pk == 0.0:
             purse_k = 25.0
+            known_purses.append(purse_k)
         else:
             purse_k = 30.0
+            known_purses.append(purse_k)
         p_val = float(p_base.get(plc_raw, 0.0))
         p_mult = float(np.clip((purse_k / 40.0) ** 0.55, 0.55, 2.35))
         t_mult = next((float(tm) for tname, tm in t_mults.items() if trk_raw.startswith(tname)), 1.0)
@@ -152,5 +154,6 @@ def apply_v4_hybrid_ranking(processed_races: list[dict]) -> list[dict]:
             h["v4_rank"] = int(ranks[i])
             h["v4_win_pct"] = round(float(probs[i]), 1)
     return processed_races
+
 
 

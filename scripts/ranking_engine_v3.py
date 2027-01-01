@@ -1,4 +1,4 @@
-﻿# =========================================================
+# =========================================================
 # RANKING ENGINE V3 - JSON CONFIG VERSION
 # =========================================================
 
@@ -54,8 +54,12 @@ def get_inactivity_score(horse):
 
         days_since_start = (today - latest_date_obj).days
 
-        if days_since_start > 60:
+        if days_since_start > 270:
+            return -15
+        if days_since_start > 180:
             return -10
+        if days_since_start > 90:
+            return -5
 
         return 0
 
@@ -838,7 +842,9 @@ def get_distance_addition_score(horse, race):
     else:
         penalty = penalty_map.get("2640", 0)
 
-    return int(additions * penalty)
+    step_extra = int(scoring_rules.get("distance_addition_step_extra", -2))
+    prog_extra = step_extra * (additions * (additions - 1) // 2)
+    return int(additions * penalty + prog_extra)
 
 
 # =========================================================

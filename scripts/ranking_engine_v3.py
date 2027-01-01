@@ -1,4 +1,4 @@
-# =========================================================
+﻿# =========================================================
 # RANKING ENGINE V3 - JSON CONFIG VERSION
 # =========================================================
 
@@ -1450,3 +1450,4 @@ def apply_optimized_ranking(horses: list[dict]) -> list[dict]:
         h["opt_win_pct"] = round(float(probs[i]), 1)
 
     return horses
+

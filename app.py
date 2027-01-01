@@ -1,4 +1,4 @@
-﻿import re
+import re
 import streamlit as st
 import pandas as pd
 import docx
@@ -1039,7 +1039,15 @@ if raw_data is not None:
         if top_spikes:
             _sp1 = sorted(top_spikes, key=lambda _h: (0 if int(_h.get("v4_rank", 99)) == 1 else 1, -_kombo4_sc(_h)))[0]
             _rest = sorted([_h for _h in top_spikes if id(_h) != id(_sp1)], key=lambda _h: -_kombo4_sc(_h))
-            top_spikes = [_sp1] + _rest
+            top_spikes = ([_sp1] + _rest)[:3]
+            _top3_ids = {id(_h) for _h in top_spikes}
+            for _rd in processed_races:
+                for _h in _rd.get("horses", []):
+                    _bs = [str(_b) for _b in _h.get("badges", []) if "Toppspik" not in str(_b) and not str(_b).endswith("Spik")]
+                    if id(_h) in _top3_ids:
+                        _idx_sp = [id(_x) for _x in top_spikes].index(id(_h))
+                        _bs.insert(0, "🟩 Toppspik" if _idx_sp < 2 else "🟦 Spik")
+                    _h["badges"] = _bs
 
         for i, horse in enumerate(top_spikes, start=1):
             if i > 3:

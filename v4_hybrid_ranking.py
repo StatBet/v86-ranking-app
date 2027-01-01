@@ -21,7 +21,7 @@ def calc_new_form(history: list[dict], cfg: dict) -> tuple[float, float, float]:
         if len(parts) >= 7:
             m = re.search(r"(\d+)", parts[6])
             if m:
-                purse_k = max(5.0, float(m.group(1)))
+                raw_pk = float(m.group(1)); purse_k = 40.0 if raw_pk == 0.0 else max(5.0, raw_pk)
         purses.append(purse_k)
         p_val = float(p_base.get(plc_raw, 0.0))
         p_mult = float(np.clip((purse_k / 40.0) ** 0.55, 0.55, 2.35))
@@ -146,3 +146,4 @@ def apply_v4_hybrid_ranking(processed_races: list[dict]) -> list[dict]:
             h["v4_rank"] = int(ranks[i])
             h["v4_win_pct"] = round(float(probs[i]), 1)
     return processed_races
+

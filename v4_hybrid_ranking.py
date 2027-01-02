@@ -61,7 +61,7 @@ def apply_v4_hybrid_ranking(processed_races: list[dict]) -> list[dict]:
         all_needed = (
             set(feat_names)
             | set(chaos_feats)
-            | {"new_form_raw", "eps_raw", "max_recent_purse", "trav_fresh_eps", "trav_odds_inv", "dist_spec_plc", "dist_spec_odds"})
+            | {"new_form_raw", "eps_raw", "max_recent_purse", "trav_fresh_eps", "trav_odds_inv", "dist_spec_plc", "dist_spec_odds"}
         )
         raw_cols = {c: np.zeros(n, dtype=float) for c in all_needed if not c.startswith("chaos_x_") and c != "spår_x_speed"}
 

@@ -466,6 +466,14 @@ with st.sidebar.expander("Tillägg distans"):
         "sidebar_dist_2640"
     )
 
+    scoring_rules["dist_spec_points"] = int_slider(
+        "Distansgynnad (kort/lång)",
+        int(scoring_rules.get("dist_spec_points", 10)),
+        0,
+        25,
+        "sidebar_dist_spec_points"
+    )
+
 st.subheader("📚 Startfiler")
 
 try:

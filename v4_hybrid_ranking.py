@@ -177,7 +177,7 @@ def apply_v4_hybrid_ranking(processed_races: list[dict]) -> list[dict]:
         _dn_r2 = float(_md_r2.group(1)) if _md_r2 else (min([float(x.get("distance")) for x in horses if str(x.get("distance", "")).isdigit()] or [2140.0]))
         _dist_pts = float(race_data.get("dist_spec_points", 7.0))
         if get_track_distance_group(_dn_r2) != "medium" and _dist_pts > 0:
-            _raw_arr = np.array([float(v["dist_spec_raw"]) for v in vals_list], dtype=float)
+            _raw_arr = raw_cols["dist_spec_raw"]
             _rmax = float(np.max(_raw_arr))
             if _rmax > 0.0:
                 _norm_arr = np.where(_raw_arr > 0.0, _raw_arr / _rmax, 0.0)

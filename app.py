@@ -843,8 +843,9 @@ if raw_data is not None:
     processed_races = apply_final_skrall_fallback(
         processed_races
     )
-    processed_races = for _rd in processed_races: _rd["dist_spec_points"] = scoring_rules.get("dist_spec_points", 10)
-    apply_v4_hybrid_ranking(processed_races)
+    for _rd in processed_races:
+        _rd["dist_spec_points"] = scoring_rules.get("dist_spec_points", 10)
+    processed_races = apply_v4_hybrid_ranking(processed_races)
     for race_data in processed_races:
         for h in race_data.get('horses', []):
             if 'v4_rank' in h:

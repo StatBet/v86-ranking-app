@@ -468,9 +468,9 @@ with st.sidebar.expander("Tillägg distans"):
 
     scoring_rules["dist_spec_points"] = int_slider(
         "Distansgynnad (kort/lång)",
-        int(scoring_rules.get("dist_spec_points", 10)),
+        int(scoring_rules.get("dist_spec_points", 7)),
         0,
-        25,
+        15,
         "sidebar_dist_spec_points"
     )
 
@@ -852,7 +852,7 @@ if raw_data is not None:
         processed_races
     )
     for _rd in processed_races:
-        _rd["dist_spec_points"] = scoring_rules.get("dist_spec_points", 10)
+        _rd["dist_spec_points"] = scoring_rules.get("dist_spec_points", 7)
     processed_races = apply_v4_hybrid_ranking(processed_races)
     for race_data in processed_races:
         for h in race_data.get('horses', []):

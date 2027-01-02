@@ -61,7 +61,7 @@ def apply_v4_hybrid_ranking(processed_races: list[dict]) -> list[dict]:
         all_needed = (
             set(feat_names)
             | set(chaos_feats)
-            | {"new_form_raw", "eps_raw", "max_recent_purse", "trav_fresh_eps", "trav_odds_inv", "dist_spec_plc", "dist_spec_odds"}
+            | {"new_form_raw", "eps_raw", "max_recent_purse", "trav_fresh_eps", "trav_odds_inv", "dist_spec_raw"}
         )
         raw_cols = {c: np.zeros(n, dtype=float) for c in all_needed if not c.startswith("chaos_x_") and c != "spår_x_speed"}
 
@@ -84,20 +84,30 @@ def apply_v4_hybrid_ranking(processed_races: list[dict]) -> list[dict]:
             _md_r = re.search(r"(\d{4})", str(_ro.get("distance") or race_data.get("distance") or ""))
             _dn_r = float(_md_r.group(1)) if _md_r else (min([float(x.get("distance")) for x in horses if str(x.get("distance", "")).isdigit()] or [2140.0]))
             _grp_now = get_track_distance_group(_dn_r)
-            _d_plc_tot, _d_odds_list = 0.0, []
+            _d_raw_val = 0.0
             if _grp_now != "medium":
-                _pm_d = {"1": 10.0, "2": 6.0, "3": 4.0, "4": 2.0, "5": 1.0}
+                _pm_t3 = {"1": 12.0, "2": 8.0, "3": 5.0, "4": 1.5, "5": 1.0}
+                _dcnt, _dtop2, _dtop5, _dplc, _dodds = 0, 0, 0, 0.0, []
                 for _hr in (h.get("history") or [])[:5]:
                     _rhr = _hr.get("raw", "") if isinstance(_hr, dict) else str(_hr)
                     _pts = split_history_parts(_rhr)
                     if len(_pts) >= 5:
                         _mhd = re.search(r"(\d{4})", _pts[3])
                         if _mhd and get_track_distance_group(float(_mhd.group(1))) == _grp_now:
-                            _d_plc_tot += _pm_d.get(_pts[2].strip().lower(), 0.0)
+                            _dcnt += 1
+                            _pl = _pts[2].strip().lower()
+                            if _pl in ("1", "2"):
+                                _dtop2 += 1
+                            if _pl in ("1", "2", "3", "4", "5"):
+                                _dtop5 += 1
+                            _dplc += _pm_t3.get(_pl, 0.0)
                             _ov = extract_odds_from_history_row(_rhr)
                             if _ov and _ov > 1.0:
-                                _d_odds_list.append(1.0 / math.sqrt(float(_ov)))
-            _d_odds_mean = float(np.mean(_d_odds_list)) if _d_odds_list else 0.0
+                                _dodds.append(1.0 / math.sqrt(float(_ov)))
+                if (_dcnt == 1 and _dtop2 >= 1) or (_dcnt >= 2 and _dtop5 >= 1):
+                    _om = float(np.mean(_dodds)) if _dodds else 0.0
+                    _mult_exp = 1.30 if _dcnt >= 3 else 1.0
+                    _d_raw_val = (_dplc + 10.0 * _om) * _mult_exp
             if avg_purse <= 0.0 and "recent_prize_score" in h:
                 avg_purse = float(h.get("recent_prize_score") or 0.0) + float(h.get("class_change_score") or 0.0)
                 max_purse = float(h.get("recent_prize_score") or 0.0)
@@ -112,7 +122,7 @@ def apply_v4_hybrid_ranking(processed_races: list[dict]) -> list[dict]:
                 "trav_fresh_eps": trav_fresh_eps,
                 "avg_odds_score": ao_sc,
                 "log_odds": log_odds,
-                "trav_odds_inv": trav_odds_inv, "dist_spec_plc": _d_plc_tot, "dist_spec_odds": _d_odds_mean,
+                "trav_odds_inv": trav_odds_inv, "dist_spec_raw": _d_raw_val,
             }
             for c in raw_cols:
                 if c in vals:
@@ -165,12 +175,19 @@ def apply_v4_hybrid_ranking(processed_races: list[dict]) -> list[dict]:
         _ro2 = race_data.get("race") or race_data
         _md_r2 = re.search(r"(\d{4})", str(_ro2.get("distance") or race_data.get("distance") or ""))
         _dn_r2 = float(_md_r2.group(1)) if _md_r2 else (min([float(x.get("distance")) for x in horses if str(x.get("distance", "")).isdigit()] or [2140.0]))
-        _dist_pts = float(race_data.get("dist_spec_points", 10.0))
+        _dist_pts = float(race_data.get("dist_spec_points", 7.0))
         if get_track_distance_group(_dn_r2) != "medium" and _dist_pts > 0:
-            _dist_w = 0.08 * (_dist_pts / 10.0)
-            hyb = hyb + _dist_w * (z_cols["dist_spec_plc"] + z_cols["dist_spec_odds"])
-            for _i, _h in enumerate(horses):
-                _h["dist_spec_score"] = int(round((_dist_pts / 2.0) * float(z_cols["dist_spec_plc"][_i] + z_cols["dist_spec_odds"][_i])))
+            _raw_arr = np.array([float(v["dist_spec_raw"]) for v in vals_list], dtype=float)
+            _rmax = float(np.max(_raw_arr))
+            if _rmax > 0.0:
+                _norm_arr = np.where(_raw_arr > 0.0, _raw_arr / _rmax, 0.0)
+                _dist_w = 0.35 * (_dist_pts / 7.0)
+                hyb = hyb + _dist_w * _norm_arr
+                for _i, _h in enumerate(horses):
+                    _h["dist_spec_score"] = int(round(_dist_pts * float(_norm_arr[_i]))) if _raw_arr[_i] > 0.0 else 0
+            else:
+                for _h in horses:
+                    _h["dist_spec_score"] = 0
         else:
             for _h in horses:
                 _h["dist_spec_score"] = 0

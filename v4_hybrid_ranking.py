@@ -1,4 +1,4 @@
-﻿import json, math, re
+import json, math, re
 from pathlib import Path
 import numpy as np
 from scripts.ranking_engine_v3 import get_avg_odds_score, split_history_parts

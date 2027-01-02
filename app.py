@@ -843,7 +843,8 @@ if raw_data is not None:
     processed_races = apply_final_skrall_fallback(
         processed_races
     )
-    processed_races = apply_v4_hybrid_ranking(processed_races)
+    processed_races = for _rd in processed_races: _rd["dist_spec_points"] = scoring_rules.get("dist_spec_points", 10)
+    apply_v4_hybrid_ranking(processed_races)
     for race_data in processed_races:
         for h in race_data.get('horses', []):
             if 'v4_rank' in h:
@@ -1326,6 +1327,7 @@ if raw_data is not None:
                 "Inaktiv": h.get("inactivity_score", 0),
                 "Manuell": h.get("custom_score", 0),
                 "Tillägg": h.get("distance_addition_score", 0),
+                "Dist+": h.get("dist_spec_score", 0),
                 "Kön": h.get("gender_score", 0),
                 "Galopp": h.get("gallop_score", 0),
                 "Prissumma": h.get("prize_money", 0),
